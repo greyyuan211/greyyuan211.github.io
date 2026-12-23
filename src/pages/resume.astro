@@ -1,0 +1,70 @@
+---
+import { site, roles, projects, skills, education } from '../data/cv';
+import { formatMonth } from '../lib/dates';
+
+// Print-only page the résumé PDF is made from (npm run resume:pdf). It never shows a phone number.
+const when = (r: { from: string; to: string | null }) => `${formatMonth(r.from)} - ${formatMonth(r.to)}`;
+const newestFirst = roles.slice().reverse();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{site.name} - Résumé</title>
+    <style is:inline>
+      @page { size: Letter; margin: 0.5in 0.55in; }
+      * { box-sizing: border-box; }
+      body { font: 9pt/1.25 'Segoe UI', Arial, Helvetica, sans-serif; color: #111; margin: 0 auto; max-width: 8in; padding: 0; }
+      h1 { font-size: 22pt; margin: 0; text-align: center; letter-spacing: 0.02em; }
+      .contact { text-align: center; font-size: 9pt; margin: 4px 0 8px; }
+      h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #111; margin: 8px 0 4px; padding-bottom: 2px; }
+      .row { display: flex; justify-content: space-between; gap: 12px; }
+      .row b { font-size: 9.6pt; }
+      .sub { font-style: italic; font-size: 9.5pt; margin-bottom: 2px; }
+      ul { margin: 2px 0 5px 16px; padding: 0; }
+      li { margin-bottom: 1px; font-size: 8.4pt; }
+      .item { break-inside: avoid-page; }
+      p { margin: 2px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>{site.name}</h1>
+    <p class="contact">
+      {site.email} · {site.linkedinHandle} (linkedin.com/in) · github.com/{site.githubHandle} · {site.url.replace('https://', '')}
+    </p>
+
+    <h2>Technical skills</h2>
+    {skills.map((s) => <p><b>{s.name}:</b> {s.items.join(', ')}</p>)}
+
+    <h2>Work experience</h2>
+    {
+      newestFirst.map((r) => (
+        <div class="item">
+          <div class="row"><b>{r.company}</b><b>{when(r)}</b></div>
+          <div class="row sub"><span>{r.title}</span><span>{r.location}</span></div>
+          <ul>{r.full.map((f) => <li>{f}</li>)}</ul>
+        </div>
+      ))
+    }
+
+    <h2>Education</h2>
+    <div class="item">
+      <div class="row"><b>{education.school}</b><b>{formatMonth(education.from)} - {formatMonth(education.to)}</b></div>
+      <div class="row sub"><span>{education.degree} (CGPA: {education.gpa.value}/4.0)</span><span>{education.location}</span></div>
+      <ul>{education.full.map((f) => <li>{f}</li>)}</ul>
+    </div>
+
+    <h2>Projects</h2>
+    {
+      projects.map((p) => (
+        <div class="item">
+          <div class="row"><span><b>{p.name}</b> | <i>{p.stack.join(', ')}</i></span><b>{p.date}</b></div>
+          <ul>{p.full.map((f) => <li>{f}</li>)}</ul>
+        </div>
+      ))
+    }
+  </body>
+</html>

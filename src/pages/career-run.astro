@@ -1,0 +1,491 @@
+---
+import '@fontsource/outfit/latin-400.css';
+import '@fontsource/outfit/latin-600.css';
+import '@fontsource/outfit/latin-700.css';
+import Base from '../layouts/Base.astro';
+import { site, roles, education } from '../data/cv';
+import { stages } from '../lib/stages';
+---
+
+<Base
+  title="Career run - Linwei Yuan"
+  description="A short side-scroller through Linwei Yuan's career: one building per role, from McGill to Citismart."
+  path="/career-run/"
+>
+  <a class="skip" href="/#experience">Skip the game and read the roles</a>
+
+  <main class="run">
+    <h1 class="sr-only">Career run: a walk through {roles.length} roles and one degree</h1>
+    <canvas id="c" tabindex="0" aria-label="Career run game. Use the left and right arrow keys to walk, Space to jump, E to open a building."></canvas>
+
+    <div class="hud">
+      <a class="brand" href="/">{site.name}<span>Career run</span></a>
+      <div class="pill stages" id="stages"></div>
+      <div class="pill skills sp">Skills collected <b id="sk">0 / 0</b></div>
+      <div class="toggle" role="group" aria-label="View"><span aria-current="true">Play</span><a href="/#experience">Read</a></div>
+    </div>
+
+    <div class="card" id="card"><div class="arrow" id="arrow"></div><div id="cardBody"></div></div>
+    <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Role details" tabindex="-1"></div></div>
+
+    <div class="touch" id="touch">
+      <div><button data-k="left" aria-label="Walk left">◀</button><button data-k="right" aria-label="Walk right">▶</button></div>
+      <div><button data-k="open" aria-label="Open building">E</button><button data-k="jump" aria-label="Jump">⤒</button></div>
+    </div>
+
+    <div class="bottom">
+      <span class="k"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> open a building &nbsp; <kbd>Esc</kbd> close</span>
+      <a class="skipbtn" href="/#experience">Read the roles instead</a>
+    </div>
+
+    <div class="run-intro" id="intro">
+      <div class="box">
+        <div class="k">LINWEI YUAN</div>
+        <p class="title">Career run</p>
+        <p>Walk from McGill to today. Each building is a role; open it to read what Linwei built there, and collect the skills on the way.</p>
+        <div class="keys"><kbd>←</kbd><kbd>→</kbd> walk <kbd>Space</kbd> jump <kbd>E</kbd> open</div>
+        <button id="start" type="button">Start walking</button>
+      </div>
+    </div>
+
+    <section class="sr-only" aria-label="Career run as text">
+      <h2>Every stop on the walk, as text</h2>
+      <ul>
+        {
+          stages.map((s) => (
+            <li>
+              <a href={s.href}>{s.name}</a>: {s.role}, {s.period}. {s.big[0]} {s.big[1]}. {s.pts.join(' ')}
+            </li>
+          ))
+        }
+      </ul>
+      <p>{education.school} is the starting point; the finish is today.</p>
+    </section>
+  </main>
+
+  <script>
+    import '../scripts/career-run';
+  </script>
+</Base>
+
+<style is:global>
+  html:has(main.run),
+  html:has(main.run) body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #14182b;
+    user-select: none;
+  }
+  main.run {
+    --ink: #14182b;
+    --glass: rgba(16, 20, 38, 0.86);
+    --rline: rgba(255, 255, 255, 0.14);
+    --gold: #ffc861;
+    --teal: #6ee7d2;
+    --outfit: 'Outfit', 'Segoe UI', sans-serif;
+    position: fixed;
+    inset: 0;
+    max-width: none;
+    font-family: var(--outfit);
+    color: #fff;
+  }
+  main.run canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  main.run .hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 22px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  main.run .hud > * {
+    pointer-events: auto;
+  }
+  main.run .brand {
+    font-weight: 600;
+    font-size: 17px;
+    text-decoration: none;
+    background: var(--glass);
+    border-radius: 999px;
+    padding: 6px 14px;
+  }
+  main.run .brand span {
+    color: rgba(255, 255, 255, 0.78);
+    font-weight: 400;
+    margin-left: 8px;
+    font-size: 14px;
+  }
+  main.run .pill {
+    background: var(--glass);
+    border: 1px solid var(--rline);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  main.run .stages {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  main.run .stages i {
+    width: 20px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.25);
+    display: inline-block;
+  }
+  main.run .stages i.on {
+    background: var(--gold);
+  }
+  main.run .stages b {
+    color: #fff;
+    font-weight: 500;
+    margin-left: 4px;
+  }
+  main.run .sp {
+    margin-left: auto;
+  }
+  main.run .skills b {
+    color: var(--gold);
+    font-family: var(--mono);
+  }
+  main.run .toggle {
+    display: flex;
+    background: var(--glass);
+    border: 1px solid var(--rline);
+    border-radius: 999px;
+    padding: 3px;
+    font-size: 13px;
+  }
+  main.run .toggle a,
+  main.run .toggle span {
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+  }
+  main.run .toggle span {
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  main.run .card {
+    position: absolute;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    background: var(--glass);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--rline);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    display: none;
+    pointer-events: none;
+  }
+  main.run .card.show {
+    display: block;
+  }
+  main.run .card .st,
+  main.run .sheet .st {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+  }
+  main.run .card .co {
+    font-size: 21px;
+    font-weight: 600;
+    margin-top: 7px;
+    line-height: 1.2;
+  }
+  main.run .card .ro {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.82);
+    margin-top: 4px;
+  }
+  main.run .card .big {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 12px 0 8px;
+  }
+  main.run .card .big b {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--teal);
+    line-height: 1;
+  }
+  main.run .card .big span {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.3;
+  }
+  main.run .card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  main.run .card li {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.9);
+    padding-left: 14px;
+    position: relative;
+  }
+  main.run .card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  main.run .card .act {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  main.run kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--rline);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 2px 7px;
+    color: #fff;
+  }
+  main.run .card .arrow {
+    position: absolute;
+    bottom: -9px;
+    width: 16px;
+    height: 16px;
+    background: rgba(16, 20, 38, 0.86);
+    transform: rotate(45deg);
+    border-right: 1px solid var(--rline);
+    border-bottom: 1px solid var(--rline);
+  }
+  main.run .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 10, 22, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  main.run .modal.show {
+    display: flex;
+  }
+  main.run .sheet {
+    width: min(640px, 92vw);
+    max-height: 84vh;
+    overflow: auto;
+    background: #151a33;
+    border: 1px solid var(--rline);
+    border-radius: 18px;
+    padding: 24px 26px;
+    user-select: text;
+  }
+  main.run .sheet h2 {
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  main.run .sheet .ro {
+    color: rgba(255, 255, 255, 0.82);
+    margin-top: 4px;
+  }
+  main.run .sheet ul {
+    margin: 16px 0 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  main.run .sheet li {
+    font-size: 14px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  main.run .sheet a {
+    color: var(--teal);
+  }
+  main.run .sheet .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  main.run .sheet .chips span {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(255, 200, 97, 0.15);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 4px 9px;
+    border: 0;
+  }
+  main.run .sheet .foot {
+    margin-top: 18px;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.75);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  main.run .bottom {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+  }
+  main.run .bottom > * {
+    pointer-events: auto;
+  }
+  main.run .bottom kbd {
+    background: rgba(0, 0, 0, 0.35);
+  }
+  main.run .skipbtn {
+    margin-left: auto;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  main.run .run-intro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 28, 0.55);
+    padding: 16px;
+  }
+  main.run .run-intro .box {
+    text-align: center;
+    background: var(--glass);
+    border: 1px solid var(--rline);
+    border-radius: 20px;
+    padding: 28px 36px;
+    max-width: 520px;
+  }
+  main.run .run-intro .k {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+  main.run .run-intro .title {
+    font-size: 38px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  main.run .run-intro p {
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  main.run .run-intro .keys {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 16px 0 0;
+    font-size: 13px;
+    align-items: center;
+    flex-wrap: wrap;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  main.run .run-intro button {
+    margin-top: 20px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 15px var(--outfit);
+    border-radius: 999px;
+    padding: 11px 22px;
+  }
+  main.run .touch {
+    position: absolute;
+    bottom: 64px;
+    left: 0;
+    right: 0;
+    display: none;
+    justify-content: space-between;
+    padding: 0 22px;
+    pointer-events: none;
+  }
+  main.run .touch div {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  main.run .touch button {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(20, 24, 43, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    font: 600 18px var(--outfit);
+    touch-action: none;
+  }
+  @media (pointer: coarse) {
+    main.run .touch {
+      display: flex;
+    }
+    main.run .bottom .k {
+      display: none;
+    }
+  }
+  @media (max-width: 700px) {
+    main.run .hud {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    main.run .stages {
+      order: 5;
+      width: 100%;
+      justify-content: center;
+    }
+    main.run .skills {
+      margin-left: 0;
+    }
+    main.run .bottom {
+      left: 12px;
+      right: 12px;
+    }
+    main.run .run-intro .box {
+      padding: 22px 20px;
+    }
+    main.run .run-intro .title {
+      font-size: 30px;
+    }
+  }
+</style>

@@ -1,0 +1,105 @@
+// Intents (approved plan PEW-3 and build brief): every CV bullet is on the page, every fact the game shows
+// exists as plain text linking to its role, no phone number or third-party requests, the console and the
+// game load only when reached, and text meets WCAG AA contrast. These read the built site: run `npm run build` first.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { roles, projects, education, site } from '../src/data/cv';
+import { stages } from '../src/lib/stages';
+
+const dist = (p: string) => readFileSync(new URL(`../dist/${p}`, import.meta.url), 'utf8');
+const html = dist('index.html');
+const run = dist('career-run/index.html');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const plain = (h: string) => h.replace(/<[^>]*>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ');
+const pageText = plain(html);
+
+describe('CV content on the page', () => {
+  // Bullet counts typed from the master CV (Linwei_CV_v2), newest role first.
+  it('keeps every CV bullet of every role', () => {
+    expect(roles.slice().reverse().map((r) => r.full.length)).toEqual([5, 5, 5, 4, 4, 3]);
+    for (const r of roles) for (const b of r.full) expect(html).toContain(esc(b).replace(/'/g, '&#39;'));
+  });
+
+  it('lists the three CV projects and the education bullet in full', () => {
+    expect(projects.map((p) => p.full.length)).toEqual([3, 3, 2]);
+    for (const b of [...projects.flatMap((p) => p.full), ...education.full]) expect(pageText).toContain(plain(b));
+  });
+
+  it('orders roles newest first and leads each with its headline number', () => {
+    const order = [...html.matchAll(/<article class="role[^"]*" id="role-(\w+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(['cs', 'eq', 'cb', 'prefab', 'nrc', 'ics']);
+    const lead = html.match(/id="role-cs"[\s\S]*?<div class="big"><b>([^<]+)<\/b>/);
+    expect(lead?.[1]).toBe('30B');
+  });
+});
+
+describe('Career run mirrors the page', () => {
+  it('has every fact it shows as plain text on the main page and links to its role', () => {
+    expect(stages).toHaveLength(7);
+    for (const s of stages) {
+      const id = s.href.replace('/#', '');
+      expect(html).toContain(`id="${id}"`);
+      expect(run).toContain(`href="${s.href}"`);
+      expect(pageText).toContain(plain(esc(s.big[0])));
+      s.pts.slice(0, 1).forEach((p) => expect(pageText).toContain(plain(esc(p))));
+    }
+  });
+});
+
+describe('privacy and weight', () => {
+  const urls = [...(html + run).matchAll(/(?:href|src|action)="(https?:\/\/[^"]+)"/g)].map((m) => new URL(m[1]).hostname);
+  it('makes no third-party requests beyond outbound profile links', () => {
+    const allowed = new Set(['greyyuan211.github.io', 'www.linkedin.com', 'github.com']);
+    expect(urls.filter((u) => !allowed.has(u))).toEqual([]);
+    expect(html + run).not.toMatch(/<(script|link)[^>]+(googletagmanager|google-analytics|fonts\.googleapis)/);
+  });
+
+  it('never publishes a phone number', () => {
+    for (const p of [html, run, dist('resume/index.html')]) expect(plain(p)).not.toMatch(/\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}/);
+    expect(JSON.stringify(site)).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
+  });
+
+  it('loads the q console only when the Play section is reached', () => {
+    const assets = readdirSync(new URL('../dist/_astro/', import.meta.url));
+    const consoleChunk = assets.find((f) => /^console\..*\.js$/.test(f));
+    expect(consoleChunk).toBeTruthy();
+    expect(html).not.toContain(consoleChunk!);
+    const entry = assets.find((f) => /^index\.astro_astro_type_script.*\.js$/.test(f))!;
+    expect(readFileSync(new URL(`../dist/_astro/${entry}`, import.meta.url), 'utf8')).toContain(consoleChunk!);
+  });
+
+  it('keeps the game code off the main page', () => {
+    expect(html).not.toMatch(/career-run\.astro_astro_type_script/);
+    expect(run).toMatch(/career-run\.astro_astro_type_script/);
+  });
+});
+
+describe('accessibility basics', () => {
+  it('has skip links, a language and landmarks on both pages', () => {
+    for (const p of [html, run]) {
+      expect(p).toContain('<html lang="en">');
+      expect(p).toMatch(/class="skip" href="#?\/?[^"]*"/);
+      expect(p).toContain('<main');
+    }
+  });
+
+  it('ships a résumé PDF', () => {
+    expect(existsSync(new URL(`../dist/${site.resumePdf}`, import.meta.url))).toBe(true);
+  });
+});
+
+describe('contrast (WCAG AA 4.5:1)', () => {
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const token = (n: string) => css.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, 'i'))![1];
+  const lum = (hex: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  it.each(['fg', 'fg-2', 'fg-3', 'cyan', 'amber', 'up', 'down'])('text colour %s on every panel colour', (fg) => {
+    for (const bg of ['bg', 'bg-2', 'panel', 'panel-2']) expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+});

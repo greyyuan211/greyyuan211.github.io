@@ -1,0 +1,271 @@
+---
+import Base from '../layouts/Base.astro';
+import Chart from '../components/Chart.astro';
+import { site, roles, projects, earlierProjects, skills, education, ticker } from '../data/cv';
+import { formatMonth, yearsSince } from '../lib/dates';
+import { SUGGESTIONS, EXPLORE_KINDS } from '../lib/q';
+
+const today = new Date();
+const newestFirst = roles.slice().reverse();
+const current = roles[roles.length - 1];
+const years = yearsSince('2022-12', today);
+const sections = [
+  ['experience', 'F1', 'EXPERIENCE'],
+  ['projects', 'F2', 'PROJECTS'],
+  ['skills', 'F3', 'SKILLS'],
+  ['education', 'F4', 'EDUCATION'],
+  ['play', 'F5', 'PLAY'],
+] as const;
+const period = (r: { from: string; to: string | null }) => `${formatMonth(r.from)} - ${formatMonth(r.to)}`;
+---
+
+<Base>
+  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#experience" style="left:160px">Skip to work experience</a>
+
+  <header class="bar">
+    <a class="logo" href="#top" aria-label="LY/TERMINAL, Linwei Yuan, back to top">LY<span>/</span>TERMINAL</a>
+    <nav class="keys" aria-label="Sections">
+      {sections.map(([id, key, label]) => <a href={`#${id}`} data-sec={id}><b>{key}</b>{label}</a>)}
+    </nav>
+    <div class="right">
+      <a class="run" href="/career-run/">▶ CAREER RUN</a>
+      <a href="#contact"><i></i>CONTACT</a>
+      <a class="hide-sm" href={`/${site.resumePdf}`} download title="Résumé PDF without phone number">RÉSUMÉ.PDF</a>
+    </div>
+  </header>
+  <nav class="mnav" aria-label="Sections">
+    {sections.map(([id, key, label]) => <a href={`#${id}`}><b>{key}</b>{label}</a>)}
+  </nav>
+
+  <div class="tape" role="group" aria-label="Key numbers from Linwei's work">
+    <div class="tape-view">
+      <div class="tape-track" id="tape">
+        <span class="tape-set" style="display:contents">
+          {ticker.map((t) => <a href={`#role-${t.role}`} data-role={t.role}><b>{t.label}</b><span class={t.tone === 'up' ? 'u' : t.tone === 'amber' ? 'a' : ''}>{t.value}</span></a>)}
+        </span>
+        <span class="tape-dup" style="display:contents" aria-hidden="true">
+          {ticker.map((t) => <a href={`#role-${t.role}`} data-role={t.role} tabindex="-1"><b>{t.label}</b><span class={t.tone === 'up' ? 'u' : t.tone === 'amber' ? 'a' : ''}>{t.value}</span></a>)}
+        </span>
+      </div>
+    </div>
+    <button class="tape-pause" id="tape-pause" type="button" aria-pressed="false">Pause</button>
+  </div>
+
+  <main id="main">
+    <span id="top"></span>
+    <section class="hero" aria-labelledby="name">
+      <div>
+        <h1 id="name">{site.name}</h1>
+        <p class="sub">{site.tagline}</p>
+        <p class="intro">{site.intro}</p>
+        <div class="cta">
+          <a class="btn primary" href="#experience">F1 · See the work</a>
+          <a class="btn" href="#play">q) Ask me in q</a>
+          <a class="btn amber" href="/career-run/">▶ Play Career run</a>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="v c">{roles.length}</div><div class="l">roles across trading, ML and GPU computing</div></div>
+        <div class="kpi"><div class="v">{years} yrs</div><div class="l">full-time since Dec 2022, plus 2 research internships</div></div>
+        <div class="kpi"><div class="v">30B</div><div class="l">market events a day on the trading systems I work on</div></div>
+      </div>
+    </section>
+
+    <section id="experience" class="sec" aria-labelledby="h-exp">
+      <div class="sh">
+        <span class="k">F1 · EXPERIENCE</span>
+        <h2 id="h-exp">{roles.length} roles, 2021 to now</h2>
+        <span class="hint">pick a point on the chart or a role below · ← → step through roles</span>
+      </div>
+      <div class="xgrid">
+        <div class="panel">
+          <div class="ph">Career chart · level over time</div>
+          <div class="chart-wrap" id="chart-wrap" tabindex="0" role="region" aria-label="Career chart, scrolls sideways on small screens">
+            <Chart />
+          </div>
+        </div>
+        <div class="panel ticket" id="ticket" aria-live="polite">
+          <div class="ph">
+            <span id="ticket-pos">Selected · role {roles.length} of {roles.length}</span>
+            <span class="r">
+              <button id="prev" type="button" aria-label="Previous role">◀</button>
+              <button id="next" type="button" aria-label="Next role">▶</button>
+            </span>
+          </div>
+          {
+            roles.map((r) => (
+              <div class="sel-role" data-role={r.id} hidden={r.id !== current.id}>
+                <div class="co">{r.company}</div>
+                <div class="t">{r.title}</div>
+                <div class="m">{period(r)} · {r.location}</div>
+                <div class="tk">
+                  {r.kpis.map((k) => <div><b>{k.value}</b><span>{k.label}</span></div>)}
+                </div>
+                <div class="links">
+                  <a href={`#role-${r.id}`}>Read this role ↓</a>
+                  <a class="walk" href={`/career-run/#${r.id}`}>▶ Walk here in Career run</a>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="panel book">
+        <div class="ph">Order book · all roles, newest first</div>
+        <div class="roles">
+          {
+            newestFirst.map((r) => (
+              <article class={`role${r.id === current.id ? ' sel' : ''}`} id={`role-${r.id}`} data-role={r.id} aria-labelledby={`h-${r.id}`}>
+                <div class="when">{period(r)}<br />{r.location}</div>
+                <div>
+                  <h3 id={`h-${r.id}`}>{r.company}</h3>
+                  <div class="ti">{r.title}</div>
+                </div>
+                <div class="big"><b>{r.headline.value}</b><span>{r.headline.label}</span></div>
+                <div class="body">
+                  <div class="rows">
+                    {r.highlights.map((h) => <div class="row"><span class="k">{h.key}</span><span>{h.text}</span></div>)}
+                  </div>
+                  <ul class="chips" aria-label="Technologies">
+                    {r.tags.map((t) => <li>{t}</li>)}
+                  </ul>
+                  <details class="full">
+                    <summary>Full story ({r.full.length} CV bullets)</summary>
+                    <ul>{r.full.map((f) => <li>{f}</li>)}</ul>
+                  </details>
+                  <div class="links"><a class="walk" href={`/career-run/#${r.id}`}>▶ Walk here in Career run</a></div>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="sec" aria-labelledby="h-proj">
+      <div class="sh"><span class="k">F2 · PROJECTS</span><h2 id="h-proj">Built outside the day job</h2></div>
+      <div class="pgrid">
+        {
+          projects.map((p) => (
+            <article class="panel proj">
+              <div class="d">{p.date}</div>
+              <h3>{p.name}</h3>
+              <ul class="chips" aria-label="Technologies">{p.stack.map((s) => <li>{s}</li>)}</ul>
+              <ul class="pts">{p.points.map((x) => <li>{x}</li>)}</ul>
+              {p.award && <span class="tag">▲ {p.award}</span>}
+              <details class="full">
+                <summary>Full story ({p.full.length} CV bullets)</summary>
+                <ul>{p.full.map((f) => <li>{f}</li>)}</ul>
+              </details>
+            </article>
+          ))
+        }
+      </div>
+      <div class="panel earlier">
+        <div class="ph">Earlier projects · from the previous version of this site</div>
+        <ul>
+          {earlierProjects.map((p) => <li><a href={p.href}>{p.name}</a><span>{p.blurb}</span></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section id="skills" class="sec" aria-labelledby="h-skills">
+      <div class="sh"><span class="k">F3 · SKILLS</span><h2 id="h-skills">Watchlist</h2></div>
+      <div class="panel">
+        <table class="wl">
+          <caption class="sr-only">Skills by area</caption>
+          <tbody>
+            {
+              skills.map((s) => (
+                <tr>
+                  <td class="s">{s.code}</td>
+                  <td class="n">{s.name}</td>
+                  <td><ul class="chips" aria-label={s.name}>{s.items.map((x) => <li>{x}</li>)}</ul></td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="education" class="sec" aria-labelledby="h-edu">
+      <div class="sh"><span class="k">F4 · EDUCATION</span><h2 id="h-edu">{education.school}</h2></div>
+      <div class="panel edu" id="role-mcgill">
+        <div>
+          <h3>{education.degree}</h3>
+          <p>{education.location} · {formatMonth(education.from)} - {formatMonth(education.to)}</p>
+          <p>{education.summary}</p>
+          <details class="full">
+            <summary>Full story ({education.full.length} CV bullet)</summary>
+            <ul>{education.full.map((f) => <li>{f}</li>)}</ul>
+          </details>
+          <div class="links"><a class="walk" href="/career-run/#mcgill">▶ Walk here in Career run</a></div>
+        </div>
+        <div class="g"><b>{education.gpa.value}</b><span>{education.gpa.label}</span></div>
+      </div>
+    </section>
+
+    <section id="play" class="sec" aria-labelledby="h-play">
+      <div class="sh"><span class="k">F5 · PLAY</span><h2 id="h-play">Ask in q</h2><span class="hint">a tiny kdb+/q console that knows this whole site</span></div>
+      <div class="pl">
+        <div>
+          <div class="term">
+            <div class="tbar"><i></i><i></i><i></i><span class="name">linwei.q · read-only session</span><span class="badge">Explored <b id="ex">0 / {EXPLORE_KINDS}</b></span></div>
+            <div id="qout" role="log" aria-live="polite" aria-label="q console output" tabindex="0">
+              <pre class="dim">/ linwei.q · a read-only kdb+/q session about Linwei Yuan
+/ type help, or tap a suggestion below</pre>
+              <noscript><pre class="dim">/ The console needs JavaScript. Everything it knows is on this page as plain text.</pre></noscript>
+            </div>
+            <form class="qline" id="qform" autocomplete="off">
+              <span aria-hidden="true">q)</span>
+              <input id="qin" aria-label="q console input" placeholder="type help, or try a suggestion below" spellcheck="false" autocapitalize="off" />
+            </form>
+          </div>
+          <div class="sugg" id="sugg">
+            {SUGGESTIONS.map((s) => <button type="button" data-cmd={s.cmd}><b>{s.label.split(' ')[0]}</b>{s.label.includes(' ') ? ' ' + s.label.split(' ').slice(1).join(' ') : ''}</button>)}
+          </div>
+        </div>
+        <div class="runcard">
+          <div class="k">PREFER TO PLAY?</div>
+          <h3>Career run</h3>
+          <p>Walk from McGill in 2021 to {current.short} today. Open each building to read the role, and collect the skills on the way.</p>
+          <a class="go" href="/career-run/">▶ Play Career run</a>
+          <svg viewBox="0 0 340 120" preserveAspectRatio="none" aria-hidden="true">
+            <g fill="#3E3864" opacity=".8"><rect x="0" y="40" width="40" height="80"></rect><rect x="48" y="20" width="30" height="100"></rect><rect x="250" y="30" width="36" height="90"></rect><rect x="292" y="50" width="48" height="70"></rect></g>
+            <rect x="90" y="46" width="70" height="74" fill="#30365E"></rect><rect x="170" y="10" width="60" height="110" fill="#2D4D7A"></rect>
+            <g fill="#FFE3A3"><rect x="180" y="24" width="12" height="8"></rect><rect x="206" y="40" width="12" height="8"></rect><rect x="180" y="62" width="12" height="8"></rect><rect x="100" y="60" width="12" height="8"></rect><rect x="130" y="76" width="12" height="8"></rect></g>
+            <rect x="0" y="112" width="340" height="8" fill="#1E2240"></rect>
+            <circle cx="250" cy="96" r="7" fill="#FFC861"></circle>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="sec" aria-labelledby="h-contact">
+      <div class="sh"><span class="k">CONTACT</span><h2 id="h-contact">Say hello</h2></div>
+      <div class="panel">
+        <div class="contact-links">
+          <a class="btn primary" href={`mailto:${site.email}`}>Email · {site.email}</a>
+          <a class="btn" href={site.linkedin}>LinkedIn · {site.linkedinHandle}</a>
+          <a class="btn" href={site.github}>GitHub · {site.githubHandle}</a>
+          <a class="btn" href={`/${site.resumePdf}`} download>Résumé PDF</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>© {today.getFullYear()} {site.name}</span>
+    <a href={`mailto:${site.email}`}>EMAIL</a>
+    <a href={site.linkedin}>LINKEDIN</a>
+    <a href={site.github}>GITHUB</a>
+    <span class="r">{site.location} · content from my CV</span>
+  </footer>
+
+  <script>
+    import '../scripts/terminal';
+  </script>
+</Base>

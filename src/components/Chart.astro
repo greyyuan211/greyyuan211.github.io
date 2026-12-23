@@ -1,0 +1,84 @@
+---
+import { roles } from '../data/cv';
+import { toYear } from '../lib/dates';
+
+const today = new Date();
+const selected = roles[roles.length - 1].id;
+const X0 = 60;
+const X1 = 708;
+const T0 = 2021;
+const T1 = 2027;
+const xOf = (t: number) => X0 + ((t - T0) / (T1 - T0)) * (X1 - X0);
+const yOf = (l: number) => ({ 1: 232, 2: 180, 3: 128, 4: 76 })[l as 1 | 2 | 3 | 4]!;
+const start = (r: (typeof roles)[number]) => toYear(r.from, today);
+const end = (r: (typeof roles)[number]) => toYear(r.to, today);
+
+// Stepped line: each role holds its level, then steps to the next role's level.
+let d = '';
+let prevY = 0;
+roles.forEach((r, i) => {
+  const x = xOf(start(r));
+  const y = yOf(r.level);
+  d += i === 0 ? `M${x} ${y}` : ` L${x} ${prevY} L${x} ${y}`;
+  prevY = y;
+});
+const xEnd = xOf(end(roles[roles.length - 1]));
+d += ` L${xEnd} ${prevY}`;
+const area = `${d} L${xEnd} 250 L${xOf(start(roles[0]))} 250 Z`;
+const years = [2021, 2022, 2023, 2024, 2025, 2026];
+const mid = (r: (typeof roles)[number]) => xOf((start(r) + end(r)) / 2);
+const clampX = (x: number) => Math.min(Math.max(x, X0 + 40), X1 - 50);
+// The accessible name starts with the visible text, as WCAG 2.5.3 asks.
+const bandLabel = (r: (typeof roles)[number]) => `${r.short}, ${r.company}, ${r.title}`;
+const markLabel = (r: (typeof roles)[number]) => `${r.mark}, ${r.company}, ${r.title}`;
+---
+
+<svg id="chart" viewBox="0 44 720 276" width="100%" role="group" aria-label="Career chart, 2021 to today. Each role is a link to its details.">
+  <defs>
+    <linearGradient id="ga" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#5EEAD4" stop-opacity=".22"></stop>
+      <stop offset="1" stop-color="#5EEAD4" stop-opacity="0"></stop>
+    </linearGradient>
+  </defs>
+  <g stroke="#1F2833">
+    {[76, 128, 180, 232].map((y) => <line x1={X0} y1={y} x2={X1} y2={y} />)}
+  </g>
+  <g fill="#8896A5" font-size="11">
+    <text x="4" y="79">SENIOR</text>
+    <text x="4" y="131">ENG II</text>
+    <text x="4" y="183">ENG I</text>
+    <text x="4" y="235">INTERN</text>
+    {years.map((y) => <text x={xOf(y) - 14} y="312">{y}</text>)}
+  </g>
+  <path d={area} fill="url(#ga)"></path>
+  <path d={d} fill="none" stroke="#5EEAD4" stroke-width="2"></path>
+  {
+    roles.map((r) => {
+      const a = xOf(start(r));
+      const b = xOf(end(r));
+      return (
+        <a class={`band${r.id === selected ? ' on' : ''}`} href={`#role-${r.id}`} data-role={r.id} aria-label={bandLabel(r)}>
+          <rect class="focus-ring" x={a} y="258" width={Math.max(b - a, 8)} height="14" rx="2" fill="#151C26" stroke="#151C26" />
+          <text x={(a + b) / 2} y="290" text-anchor="middle" font-size="11.5" fill="#8896A5">
+            {r.short}
+          </text>
+        </a>
+      );
+    })
+  }
+  {
+    roles.map((r) => {
+      const x = mid(r);
+      const y = yOf(r.level);
+      return (
+        <a class={`mk${r.id === selected ? ' on' : ''}`} href={`#role-${r.id}`} data-role={r.id} aria-label={markLabel(r)}>
+          <circle class="ring" cx={x} cy={y} r="13" fill="none" stroke="#5EEAD4" stroke-opacity=".4" display="none" />
+          <circle class="dot focus-ring" cx={x} cy={y} r="4.5" fill="#0A0D12" stroke="#F5B544" stroke-width="2" />
+          <text class="lab" x={clampX(x)} y={y - 16} text-anchor="middle" font-size="11.5" fill="#F5B544">
+            {r.mark}
+          </text>
+        </a>
+      );
+    })
+  }
+</svg>
