@@ -926,6 +926,11 @@ h1 {
   line-height: 1.5;
   color: var(--fg-2);
 }
+/* --line blends into the night cyan tint on .role.sel; derive the dashed dividers from --cyan so they stay visible in both themes. */
+.role.sel .rows,
+.role.sel .row {
+  border-color: color-mix(in srgb, var(--cyan) 18%, transparent);
+}
 .row .k {
   font-family: var(--mono);
   font-size: 11px;
