@@ -12,10 +12,37 @@
   --cyan: #5eead4;
   --cyan-dim: rgba(94, 234, 212, 0.12);
   --amber: #f5b544;
+  --on-accent: #04110f;
+  --shadow: none;
+  --page: var(--bg);
   --up: #4ade80;
   --down: #f87171;
   --sans: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+:root[data-theme='day'] {
+  color-scheme: light;
+  /* Daylight desk: cool white ground, the same teal and amber deepened for light backgrounds. */
+  --bg: #f4f6f9;
+  --bg-2: #eceff4;
+  --panel: #ffffff;
+  --panel-2: #eff2f6;
+  --line: #dde3ea;
+  --line-2: #c7d0da;
+  --fg: #0d1520;
+  --fg-2: #3d4a58;
+  --fg-3: #56626f;
+  --cyan: #066a61;
+  --cyan-dim: rgba(6, 106, 97, 0.09);
+  --amber: #8f5200;
+  --up: #126e34;
+  --down: #b8262a;
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 }
 
 *,
@@ -31,7 +58,7 @@ html {
   background: var(--bg);
 }
 body {
-  background: var(--bg);
+  background: var(--page);
   color: var(--fg);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -65,7 +92,7 @@ button {
   top: -80px;
   z-index: 50;
   background: var(--cyan);
-  color: #04110f;
+  color: var(--on-accent);
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 600;
@@ -86,7 +113,7 @@ button {
   align-items: center;
   height: 48px;
   padding: 0 28px;
-  background: rgba(10, 13, 18, 0.94);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
   font-family: var(--mono);
@@ -302,12 +329,12 @@ h1 {
 }
 .btn.primary {
   background: var(--cyan-dim);
-  border-color: rgba(94, 234, 212, 0.5);
+  border-color: color-mix(in srgb, var(--cyan) 50%, transparent);
   color: var(--cyan);
 }
 .btn.amber {
   color: var(--amber);
-  border-color: rgba(245, 181, 68, 0.45);
+  border-color: color-mix(in srgb, var(--amber) 45%, transparent);
 }
 .kpis {
   display: grid;
@@ -318,6 +345,7 @@ h1 {
 .kpi {
   background: var(--panel);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: 8px;
   padding: 14px;
 }
@@ -377,6 +405,7 @@ h1 {
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: 10px;
   padding: 16px 18px;
 }
@@ -1106,7 +1135,7 @@ h1 {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #2a3440;
+  background: var(--line-2);
   display: inline-block;
   flex: none;
 }
@@ -1157,7 +1186,7 @@ h1 {
   color: var(--cyan);
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: rgba(94, 234, 212, 0.35);
+  text-decoration-color: color-mix(in srgb, var(--cyan) 35%, transparent);
   text-underline-offset: 3px;
   background: none;
   border: 0;

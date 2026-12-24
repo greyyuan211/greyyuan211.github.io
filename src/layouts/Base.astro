@@ -6,6 +6,7 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import '../styles/global.css';
+import '../styles/themes.css';
 import grotesk400 from '@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url';
 import grotesk500 from '@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2?url';
 import mono400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
@@ -28,6 +29,16 @@ const canonical = new URL(path, site.url).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0a0d12" />
+    <script is:inline>
+      // Runs before first paint so the page never flashes the wrong theme. A saved choice wins; otherwise follow the device.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        var t = saved === 'day' || saved === 'night' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'day' ? '#f4f6f9' : '#0a0d12');
+      })();
+    </script>
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={title} />

@@ -47,6 +47,7 @@ export function startConsole({ selectRole }: Hooks): (cmd: string) => void {
 
   function run(cmd: string): void {
     const res = session.evaluate(cmd);
+    if (res.theme) document.querySelector<HTMLButtonElement>(`.mode button[data-mode="${res.theme}"]`)?.click();
     if (res.clear) {
       out.replaceChildren();
       return;

@@ -89,8 +89,11 @@ describe('accessibility basics', () => {
 });
 
 describe('contrast (WCAG AA 4.5:1)', () => {
+  // Intent (approved plan PEW-11): both the night and the day token sets keep text above AA on every surface.
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
-  const token = (n: string) => css.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, 'i'))![1];
+  const block = (sel: string) => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
+  const sets = { night: block(':root'), day: block(":root[data-theme='day']") };
+  const token = (set: string, n: string) => set.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, 'i'))![1];
   const lum = (hex: string) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -99,8 +102,27 @@ describe('contrast (WCAG AA 4.5:1)', () => {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
   };
-  it.each(['fg', 'fg-2', 'fg-3', 'cyan', 'amber', 'up', 'down'])('text colour %s on every panel colour', (fg) => {
-    for (const bg of ['bg', 'bg-2', 'panel', 'panel-2']) expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+  describe.each(Object.keys(sets) as (keyof typeof sets)[])('%s theme', (name) => {
+    it.each(['fg', 'fg-2', 'fg-3', 'cyan', 'amber', 'up', 'down'])('text colour %s on every panel colour', (fg) => {
+      for (const bg of ['bg', 'bg-2', 'panel', 'panel-2']) expect(ratio(token(sets[name], fg), token(sets[name], bg))).toBeGreaterThanOrEqual(4.5);
+    });
+    it('keeps the label on a filled accent readable', () => {
+      expect(ratio(token(sets[name], 'on-accent'), token(sets[name], 'cyan'))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});
+
+describe('theme switch', () => {
+  // Intent (approved plan PEW-11): a labelled two-key switch, and a head script that sets the theme before first paint.
+  it('offers Day theme and Night theme keys in a Colour theme group, with pressed state', () => {
+    expect(html).toMatch(/role="group" aria-label="Colour theme"/);
+    expect(html).toMatch(/data-mode="day" aria-pressed="false" aria-label="Day theme"/);
+    expect(html).toMatch(/data-mode="night" aria-pressed="true" aria-label="Night theme"/);
+  });
+  it('sets data-theme in the head before any stylesheet-dependent content', () => {
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(head).toContain("localStorage.getItem('theme')");
+    expect(head).toContain('prefers-color-scheme: light');
   });
 });
 

@@ -10,6 +10,7 @@ export interface Block {
 export interface Result {
   blocks: Block[];
   clear?: boolean;
+  theme?: 'day' | 'night';
 }
 
 /** How many kinds of question count toward the "explored" badge. */
@@ -102,6 +103,7 @@ const HELP = `commands
   exec impact from experience where company like "Citismart*"
   skills   skills\`ai   skills\`quant   skills\`cloud   skills\`lang
   projects   education   contact[]   count experience   play   clear
+  theme\`day   theme\`night          switch the page's colours
 plain questions work too, e.g. "where did you study?"`;
 
 const byId = (id: string) => roles.find((r) => r.id === id)!;
@@ -228,6 +230,10 @@ export class QSession {
           ),
         ],
       };
+    }
+    if ((m = l.match(/^(?:theme\s*`|\\theme\s+)(day|night)\s*$/))) {
+      const mode = m[1] as 'day' | 'night';
+      return { blocks: [plain({ t: `theme set to \`${mode}`, cls: 'ok' })], theme: mode };
     }
     if (/^(play|career ?run|\\play|game)\s*$/.test(l)) {
       return { blocks: [plain('Career run is a short walk through all six roles: ', { t: 'open Career run', cls: 'rl', href: '/career-run/' })] };

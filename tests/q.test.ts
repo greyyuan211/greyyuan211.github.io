@@ -54,4 +54,14 @@ describe('q console', () => {
   it('clears the screen', () => {
     expect(new QSession(today).evaluate('clear').clear).toBe(true);
   });
+
+  it('switches the theme with theme`day and theme`night and lists both in help', () => {
+    // Intent (approved plan PEW-11): the console learns the two theme commands.
+    expect(new QSession(today).evaluate('theme`day').theme).toBe('day');
+    expect(new QSession(today).evaluate('theme`night').theme).toBe('night');
+    expect(new QSession(today).evaluate('theme`dusk').theme).toBeUndefined();
+    const help = text(new QSession(today).evaluate('help'));
+    expect(help).toContain('theme`day');
+    expect(help).toContain('theme`night');
+  });
 });
