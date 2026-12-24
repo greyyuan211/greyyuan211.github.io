@@ -12,19 +12,14 @@ function selectRole(target: number | string): void {
   selected = i;
   const id = roleIds[i];
   $$<HTMLElement>('.sel-role').forEach((el) => (el.hidden = el.dataset.role !== id));
-  $$<SVGElement>('#chart [data-role]').forEach((el) => el.classList.toggle('on', el.dataset.role === id));
   $$<HTMLElement>('.role').forEach((el) => el.classList.toggle('sel', el.dataset.role === id));
   const pos = $('#ticket-pos');
   if (pos) pos.textContent = `Selected · role ${i + 1} of ${roleIds.length}`;
+  document.dispatchEvent(new CustomEvent('role-selected', { detail: id }));
 }
 
-$('#chart')?.addEventListener('click', (e) => {
-  const a = (e.target as Element).closest<SVGAElement>('[data-role]');
-  if (a) {
-    e.preventDefault();
-    selectRole(a.dataset.role!);
-  }
-});
+// The chart script tells us when a visitor picks a role on the chart; it redraws itself from "role-selected".
+document.addEventListener('chart-pick', (e) => selectRole((e as CustomEvent<string>).detail));
 $('#prev')?.addEventListener('click', () => selectRole((selected + roleIds.length - 1) % roleIds.length));
 $('#next')?.addEventListener('click', () => selectRole((selected + 1) % roleIds.length));
 $$<HTMLElement>('.role h3').forEach((h) => {
@@ -123,7 +118,3 @@ if (play) {
   play.addEventListener('focusin', () => void loadConsole(), { once: true });
   play.addEventListener('pointerdown', () => void loadConsole(), { once: true });
 }
-
-// On phones the chart scrolls sideways; start at the right edge so the current role is in view.
-const chartWrap = $<HTMLElement>('#chart-wrap');
-if (chartWrap) chartWrap.scrollLeft = chartWrap.scrollWidth;

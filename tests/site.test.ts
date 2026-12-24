@@ -103,3 +103,36 @@ describe('contrast (WCAG AA 4.5:1)', () => {
     for (const bg of ['bg', 'bg-2', 'panel', 'panel-2']) expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('career chart', () => {
+  // Intents (approved plan PEW-13): the role links and accessible names stay, the opening view is the one
+  // chosen on the plan (ALL, 1M candles), and every chart colour is a theme variable so PEW-11's day theme restyles it.
+  const chart = html.match(/<svg id="chart"[\s\S]*?<\/svg>/)![0];
+  const hex = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/;
+
+  it('keeps one marker link and one role-strip link per role, named from the visible text', () => {
+    for (const cls of ['mk', 'band']) {
+      const links = [...chart.matchAll(new RegExp(`<a class="${cls}[^"]*" href="#role-(\\w+)" data-role="\\w+" aria-label="([^"]+)"`, 'g'))];
+      expect(links.map((m) => m[1]).sort()).toEqual(['cb', 'cs', 'eq', 'ics', 'nrc', 'prefab']);
+    }
+    const marks = [...chart.matchAll(/<a class="mk[^"]*" href="#role-\w+" data-role="\w+" aria-label="([^"]+)"/g)].map((m) => m[1]);
+    for (const r of roles) expect(marks).toContain(esc(`${r.mark}, ${r.company}, ${r.title}`));
+  });
+
+  it('opens on candles, the whole career and 1M candles, with the toolbar buttons the plan lists', () => {
+    expect(chart).toContain('class="cu wk"');
+    expect(html).toMatch(/data-range="ALL" aria-pressed="true"/);
+    expect(html).toMatch(/data-p="1" aria-pressed="true"/);
+    expect(html).toMatch(/data-type="candles" aria-pressed="true"/);
+    for (const code of ['6M', '1Y', '3Y']) expect(html).toContain(`data-range="${code}"`);
+    expect(html).toContain('data-type="line"');
+  });
+
+  it('uses no hex or rgb colour in the drawing or its styles', () => {
+    expect(chart.replace(/href="[^"]*"/g, '')).not.toMatch(hex);
+    const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+    const rules = css.slice(css.indexOf('/* Career chart'), css.indexOf('.ticket .co {'));
+    expect(rules.length).toBeGreaterThan(1000);
+    expect(rules).not.toMatch(hex);
+  });
+});

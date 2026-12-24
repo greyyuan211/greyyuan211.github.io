@@ -76,14 +76,12 @@ const period = (r: { from: string; to: string | null }) => `${formatMonth(r.from
       <div class="sh">
         <span class="k">F1 · EXPERIENCE</span>
         <h2 id="h-exp">{roles.length} roles, 2021 to now</h2>
-        <span class="hint">pick a point on the chart or a role below · ← → step through roles</span>
+        <span class="hint">hover for the exact month · drag to pan · ctrl + scroll or pinch to zoom · ← → step through roles</span>
       </div>
       <div class="xgrid">
         <div class="panel">
           <div class="ph">Career chart · level over time</div>
-          <div class="chart-wrap" id="chart-wrap" tabindex="0" role="region" aria-label="Career chart, scrolls sideways on small screens">
-            <Chart />
-          </div>
+          <Chart />
         </div>
         <div class="panel ticket" id="ticket" aria-live="polite">
           <div class="ph">
