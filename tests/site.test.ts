@@ -158,3 +158,35 @@ describe('career chart', () => {
     expect(rules).not.toMatch(hex);
   });
 });
+
+describe('section order and entrance motion', () => {
+  // Intents (approved plan PEW-15): the F-key bar reads F1 EXPERIENCE, F2 PLAY, F3 SKILLS, F4 EDUCATION, F5 PROJECTS,
+  // the ids stay, and motion is opt-in: hidden start states need .motion, and reduced motion turns every animation off.
+  const css = readFileSync(new URL('../src/styles/motion.css', import.meta.url), 'utf8');
+
+  it('reads the F-key bar in the chosen order', () => {
+    const bar = html.match(/<nav class="keys"[\s\S]*?<\/nav>/)![0];
+    const keys = [...bar.matchAll(/<a href="#(\w+)"[^>]*><b>(F\d)<\/b>([A-Z]+)<\/a>/g)].map((m) => `${m[2]} ${m[3]}:${m[1]}`);
+    expect(keys).toEqual(['F1 EXPERIENCE:experience', 'F2 PLAY:play', 'F3 SKILLS:skills', 'F4 EDUCATION:education', 'F5 PROJECTS:projects']);
+    const order = [...html.matchAll(/<section id="(\w+)" class="sec"/g)].map((m) => m[1]);
+    expect(order).toEqual(['experience', 'play', 'skills', 'education', 'projects', 'contact']);
+  });
+
+  it('adds the motion class in the head only when motion is allowed, and drops it if the script never reports', () => {
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(head).toContain('prefers-reduced-motion: no-preference');
+    expect(head).toContain("classList.add('motion')");
+    expect(head).toContain('3000');
+  });
+
+  it('hides content only under .motion and turns all animation off for reduced motion and print', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.trim());
+    const hiding = rules.filter((r) => /(^|\n|\s)opacity:\s*0/.test(r) && !/@keyframes|^from|^0%/.test(r) && /\{/.test(r));
+    for (const r of hiding) expect(r.split('{')[0]).toMatch(/^\.motion |^@media/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\), print \{[\s\S]*animation: none !important/);
+  });
+
+  it('colours the motion only with theme variables', () => {
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});

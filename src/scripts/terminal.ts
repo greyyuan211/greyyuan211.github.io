@@ -1,7 +1,9 @@
+import './motion';
+
 const $ = <T extends Element>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends Element>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
 
-const sections = ['experience', 'projects', 'skills', 'education', 'play'];
+const sections = ['experience', 'play', 'skills', 'education', 'projects'];
 const roleIds = $$<HTMLElement>('.sel-role').map((el) => el.dataset.role!);
 let selected = roleIds.length - 1;
 

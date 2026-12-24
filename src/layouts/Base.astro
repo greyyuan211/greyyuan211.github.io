@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import '../styles/global.css';
 import '../styles/themes.css';
+import '../styles/motion.css';
 import grotesk400 from '@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url';
 import grotesk500 from '@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2?url';
 import mono400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
@@ -37,6 +38,17 @@ const canonical = new URL(path, site.url).href;
         var t = saved === 'day' || saved === 'night' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
         document.documentElement.dataset.theme = t;
         document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'day' ? '#f4f6f9' : '#0a0d12');
+      })();
+    </script>
+    <script is:inline>
+      // Entrance motion is opt-in: the class exists only for visitors who allow motion, and it is dropped again
+      // if the motion script never reports in, so a failed script cannot leave content hidden.
+      (function () {
+        if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        var root = document.documentElement;
+        root.classList.add('motion');
+        var t = setTimeout(function () { root.classList.remove('motion'); }, 3000);
+        document.addEventListener('motion-ready', function () { clearTimeout(t); }, { once: true });
       })();
     </script>
     <link rel="canonical" href={canonical} />

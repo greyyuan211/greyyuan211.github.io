@@ -1,0 +1,151 @@
+/* Entrance motion, one animation per part (approved plan PEW-15).
+   Every rule sits under .motion, which the head script sets only for visitors who allow motion; without it,
+   or with JavaScript off, nothing here applies and the page shows at once.
+   Only transform, opacity and clip-path animate. --m is the pace: quick 0.7, standard 1, slow 1.4. */
+:root {
+  --m: 1;
+}
+
+.motion [data-reveal] {
+  opacity: 0;
+}
+.motion [data-reveal].in {
+  opacity: 1;
+  animation: rv-up calc(0.55s * var(--m)) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms * var(--m));
+}
+@keyframes rv-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* F1 chart wipe: only the chart's wrapper is clipped, never the chart drawing inside it. */
+.motion [data-anim='wipe'] .xgrid > [data-reveal]:first-child {
+  opacity: 1;
+  clip-path: inset(0 100% 0 0);
+}
+.motion [data-anim='wipe'] .xgrid > [data-reveal]:first-child.in {
+  clip-path: inset(0);
+  animation: rv-wipe calc(0.9s * var(--m)) cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  animation-delay: 0s;
+}
+@keyframes rv-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* F2 terminal boot: the console opens from a centre line, then its greeting types in line by line. */
+.motion [data-anim='boot'] .pl.in {
+  animation: rv-fade calc(0.3s * var(--m)) ease-out backwards;
+}
+@keyframes rv-fade {
+  from {
+    opacity: 0;
+  }
+}
+.motion [data-anim='boot'] .pl.in .term {
+  animation: rv-boot calc(0.6s * var(--m)) cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+@keyframes rv-boot {
+  from {
+    clip-path: inset(48% 0 48% 0);
+  }
+}
+.motion [data-anim='boot'] .pl.in .ln {
+  display: inline-block;
+  vertical-align: top;
+  animation: rv-type calc(0.7s * var(--m)) steps(32, end) calc(0.5s * var(--m)) backwards;
+}
+.motion [data-anim='boot'] .pl.in .ln + .ln {
+  animation-delay: calc(1.3s * var(--m));
+}
+@keyframes rv-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* F3 quote tick: watchlist rows tick in one after another, each with a short amber flag beside the code. */
+.motion [data-anim='quote'] .in .wl tr {
+  animation: rv-tick calc(0.45s * var(--m)) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.motion [data-anim='quote'] .in .wl tr:nth-child(1) { animation-delay: calc(0.1s * var(--m)); }
+.motion [data-anim='quote'] .in .wl tr:nth-child(2) { animation-delay: calc(0.22s * var(--m)); }
+.motion [data-anim='quote'] .in .wl tr:nth-child(3) { animation-delay: calc(0.34s * var(--m)); }
+.motion [data-anim='quote'] .in .wl tr:nth-child(4) { animation-delay: calc(0.46s * var(--m)); }
+.motion [data-anim='quote'] .in .wl tr:nth-child(5) { animation-delay: calc(0.58s * var(--m)); }
+.motion [data-anim='quote'] .in .wl tr:nth-child(n + 6) { animation-delay: calc(0.7s * var(--m)); }
+@keyframes rv-tick {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+.motion [data-anim='quote'] .in .wl td.s {
+  position: relative;
+}
+.motion [data-anim='quote'] .in .wl td.s::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  background: var(--amber);
+  opacity: 0;
+  animation: rv-flag calc(0.9s * var(--m)) ease-out backwards;
+}
+@keyframes rv-flag {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* F4 count up: the grade counts up in an aria-hidden copy while the real figure stays in the page for readers. */
+.motion [data-anim='count'] .g {
+  position: relative;
+}
+.motion [data-anim='count'] .g .cu {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  text-align: inherit;
+  pointer-events: none;
+  color: var(--cyan);
+}
+.motion [data-anim='count'] .g.counting b:not(.cu) {
+  opacity: 0;
+}
+
+/* F5 deal in: project cards are dealt onto the table one by one, each from a slight tilt. */
+.motion [data-anim='deal'] .proj.in {
+  transform-origin: 0% 100%;
+  animation: rv-deal calc(0.6s * var(--m)) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 140ms * var(--m));
+}
+@keyframes rv-deal {
+  from {
+    opacity: 0;
+    transform: translate(-28px, 22px) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .motion [data-reveal],
+  .motion [data-reveal] *,
+  .motion [data-reveal] *::after {
+    animation: none !important;
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .motion .g .cu {
+    display: none;
+  }
+}
