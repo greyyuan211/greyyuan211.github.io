@@ -102,12 +102,83 @@ describe('contrast (WCAG AA 4.5:1)', () => {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
   };
+  type Rgba = { r: number; g: number; b: number; a: number };
+  const rawToken = (set: string, n: string) => set.match(new RegExp(`--${n}:\\s*([^;]+);`))![1].trim();
+  const parseColor = (set: string, value: string): Rgba => {
+    const v = value.trim();
+    if (v === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+    const varRef = v.match(/^var\(--([\w-]+)\)$/);
+    if (varRef) return parseColor(set, rawToken(set, varRef[1]));
+    const hex = v.match(/^#([0-9a-f]{6})$/i);
+    if (hex) return { r: parseInt(hex[1].slice(0, 2), 16), g: parseInt(hex[1].slice(2, 4), 16), b: parseInt(hex[1].slice(4, 6), 16), a: 1 };
+    const rgba = v.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i);
+    if (rgba) return { r: +rgba[1], g: +rgba[2], b: +rgba[3], a: rgba[4] === undefined ? 1 : +rgba[4] };
+    const mix = v.match(/^color-mix\(\s*in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+?)\s*\)$/i);
+    if (mix) {
+      const p = +mix[2] / 100;
+      const c1 = parseColor(set, mix[1]);
+      const c2 = parseColor(set, mix[3]);
+      const a = c1.a * p + c2.a * (1 - p);
+      if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+      return {
+        r: (c1.r * c1.a * p + c2.r * c2.a * (1 - p)) / a,
+        g: (c1.g * c1.a * p + c2.g * c2.a * (1 - p)) / a,
+        b: (c1.b * c1.a * p + c2.b * c2.a * (1 - p)) / a,
+        a,
+      };
+    }
+    throw new Error(`Unsupported colour expression: ${value}`);
+  };
+  const over = (fg: Rgba, bg: Rgba): Rgba => ({
+    r: fg.r * fg.a + bg.r * (1 - fg.a),
+    g: fg.g * fg.a + bg.g * (1 - fg.a),
+    b: fg.b * fg.a + bg.b * (1 - fg.a),
+    a: 1,
+  });
+  const lumRgb = ({ r, g, b }: Rgba) => {
+    const c = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratioRgb = (a: Rgba, b: Rgba) => {
+    const [hi, lo] = [lumRgb(a), lumRgb(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const borderColorFor = (selector: string, prop: 'border-top' | 'border-bottom') => {
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    let found: string | undefined;
+    for (const m of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const sels = m[1].split(',').map((s) => s.trim().replace(/\s+/g, ' '));
+      if (!sels.includes(selector)) continue;
+      for (const decl of m[2].split(';')) {
+        const [k, ...rest] = decl.split(':');
+        if (!rest.length) continue;
+        const key = k.trim();
+        const val = rest.join(':').trim();
+        if (key === 'border-color' || key === `${prop}-color`) found = val;
+        else if (key === prop) found = val.replace(/^\S+\s+\S+\s+/, '').trim();
+      }
+    }
+    return found;
+  };
   describe.each(Object.keys(sets) as (keyof typeof sets)[])('%s theme', (name) => {
     it.each(['fg', 'fg-2', 'fg-3', 'cyan', 'amber', 'up', 'down'])('text colour %s on every panel colour', (fg) => {
       for (const bg of ['bg', 'bg-2', 'panel', 'panel-2']) expect(ratio(token(sets[name], fg), token(sets[name], bg))).toBeGreaterThanOrEqual(4.5);
     });
     it('keeps the label on a filled accent readable', () => {
       expect(ratio(token(sets[name], 'on-accent'), token(sets[name], 'cyan'))).toBeGreaterThanOrEqual(4.5);
+    });
+    it('keeps highlight dividers visible on the selected order-book role', () => {
+      const panel = parseColor(sets[name], 'var(--panel)');
+      const selectedBg = over(parseColor(sets[name], 'var(--cyan-dim)'), panel);
+      for (const [sel, prop] of [
+        ['.rows', 'border-top'],
+        ['.row', 'border-bottom'],
+      ] as const) {
+        const baseExpr = borderColorFor(sel, prop)!;
+        const selExpr = borderColorFor(`.role.sel ${sel}`, prop) ?? baseExpr;
+        expect(ratioRgb(over(parseColor(sets[name], baseExpr), panel), panel)).toBeGreaterThanOrEqual(1.2);
+        expect(ratioRgb(over(parseColor(sets[name], selExpr), selectedBg), selectedBg)).toBeGreaterThanOrEqual(1.2);
+      }
     });
   });
 });

@@ -926,6 +926,11 @@ h1 {
   line-height: 1.5;
   color: var(--fg-2);
 }
+/* --line blends into the night cyan tint on .role.sel; derive the dashed dividers from --cyan so they stay visible in both themes. */
+.role.sel .rows,
+.role.sel .row {
+  border-color: color-mix(in srgb, var(--cyan) 18%, transparent);
+}
 .row .k {
   font-family: var(--mono);
   font-size: 11px;
@@ -1349,6 +1354,17 @@ footer .r {
   }
   .wl td.n {
     width: auto;
+  }
+  /* Order-book role: the headline number holds column 2 of rows 1 and 2, so auto-placement stacks the
+     date over the company, and the highlights take the full row below. The 700px rules undo all three. */
+  .role {
+    grid-template-columns: 1fr auto;
+  }
+  .role .big {
+    grid-column: 2;
+  }
+  .role .body {
+    grid-column: 1 / -1;
   }
   .keys {
     display: none;
